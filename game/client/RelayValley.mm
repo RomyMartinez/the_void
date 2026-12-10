@@ -565,7 +565,8 @@ SCNMaterial *addRepublicStructures(SCNNode *root) {
     SCNNode *_ankles[2];
     SCNNode *_torso;
     SCNNode *_head;
-    SCNNode *_tails;
+    SCNNode *_walkerRig;
+    SCNNode *_coat[2][3];
     SCNMaterial *_signal;
     SCNMaterialProperty *_currentTexture;
     float _waterOffset;
@@ -671,15 +672,9 @@ SCNMaterial *addRepublicStructures(SCNNode *root) {
     // The USD asset is authored Z-up. Keep the actor and chase camera in the existing Y-up world.
     rig.eulerAngles = SCNVector3Make(-std::numbers::pi_v<float>*.5f,0,0);
     [_walker addChildNode:rig];
-    SCNNode *surface = [rig childNodeWithName:@"TripoSurface" recursively:YES];
-    for (SCNMaterial *finish in surface.geometry.materials) {
-        finish.roughness.contents = @.78;
-        finish.metalness.contents = @0;
-    }
-
+    _walkerRig = rig;
     _torso = [rig childNodeWithName:@"Torso" recursively:YES];
     _head = [rig childNodeWithName:@"Head" recursively:YES];
-    _tails = [rig childNodeWithName:@"Coat" recursively:YES];
     for (NSInteger i = 0; i < 2; ++i) {
         NSString *side = i == 0 ? @"L" : @"R";
         _limbs[i] = [rig childNodeWithName:[@"Thigh" stringByAppendingString:side] recursively:YES];
@@ -687,6 +682,10 @@ SCNMaterial *addRepublicStructures(SCNNode *root) {
         _ankles[i] = [rig childNodeWithName:[@"Foot" stringByAppendingString:side] recursively:YES];
         _limbs[i+2] = [rig childNodeWithName:[@"Arm" stringByAppendingString:side] recursively:YES];
         _lowerLimbs[i+2] = [rig childNodeWithName:[@"Forearm" stringByAppendingString:side] recursively:YES];
+        for (NSInteger level = 0; level < 3; ++level) {
+            NSString *panel = [NSString stringWithFormat:@"Coat%@%ld", i == 0 ? @"Front" : @"Back", (long)level];
+            _coat[i][level] = [rig childNodeWithName:panel recursively:YES];
+        }
     }
 }
 
@@ -820,8 +819,53 @@ SCNMaterial *addRepublicStructures(SCNNode *root) {
     const float twist = moving ? std::sin(_phase)*.091f : 0.f;
     pose(_torso,{moving ? -.105f : 0.f,twist,twist*.43f},blend);
     pose(_head,{moving ? .077f : 0.f,-twist*.72f,-twist*.35f},blend);
-    const float trail = moving ? -.27f-.15f*std::abs(std::sin(_phase-.4f)) : 0.f;
-    pose(_tails,{trail,twist*1.47f,twist*.52f},blend*.75f);
+    for (int level = 0; level < 3; ++level) {
+        pose(_coat[0][level],{0,twist*.32f,0},blend);
+        pose(_coat[1][level],{moving ? -.09f : 0.f,twist*.48f,twist*.21f},blend);
+    }
+    [self keepCoatClearWithBlend:blend];
+}
+
+- (void)keepCoatClearWithBlend:(float)blend {
+    if (!_walkerRig) return;
+    // Three control heights follow the swept leg envelope in the rig's Z-up coordinates.
+    SCNVector3 legs[2][3];
+    for (int side = 0; side < 2; ++side) {
+        legs[side][0] = [_walkerRig convertPosition:SCNVector3Zero fromNode:_limbs[side]];
+        legs[side][1] = [_walkerRig convertPosition:SCNVector3Zero fromNode:_lowerLimbs[side]];
+        legs[side][2] = [_walkerRig convertPosition:SCNVector3Zero fromNode:_ankles[side]];
+    }
+    for (int level = 0; level < 3; ++level) {
+        SCNNode *front = _coat[0][level], *back = _coat[1][level];
+        if (!front || !back) continue;
+        const double height = front.position.z;
+        const double band = level == 0 ? .085 : .103;
+        double forward = 0, backward = 0;
+        for (const auto &leg : legs) {
+            for (int section = 0; section < 2; ++section) {
+                SCNVector3 from = leg[section], to = leg[section+1];
+                if (from.z > to.z) std::swap(from,to);
+                if (from.z > height+band || to.z < height-band) continue;
+                const double span = std::max(.001,to.z-from.z);
+                const double start = std::clamp((height-band-from.z)/span,0.,1.);
+                const double end = std::clamp((height+band-from.z)/span,0.,1.);
+                const double y0 = std::lerp(from.y,to.y,start), y1 = std::lerp(from.y,to.y,end);
+                const double padding = section == 0 ? .111 : .103;
+                forward = std::max(forward,std::max(y0,y1)+padding);
+                backward = std::max(backward,-std::min(y0,y1)+padding);
+            }
+        }
+        const double allowance = level == 0 ? .106 : .141;
+        auto protect = [&](SCNNode *panel, double extent, double sign) {
+            SCNVector3 translation = panel.position;
+            const double reach = std::clamp(extent-allowance,0.,level == 0 ? .115 : .335);
+            // Move outward immediately. Let the cloth ease back as the leg moves away.
+            translation.y = sign*std::max(reach,std::lerp(std::abs(translation.y),reach,blend*.68));
+            panel.position = translation;
+        };
+        protect(front,forward,1);
+        protect(back,backward,-1);
+    }
 }
 
 @end

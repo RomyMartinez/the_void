@@ -1,7 +1,8 @@
-"""Give the Tripo mesh a running rig and package the mesh and maps for SceneKit."""
+"""Edit the Tripo sculpt and bake its materials and running rig for SceneKit."""
 
 from pathlib import Path
 from array import array
+from math import exp
 
 import bpy
 from mathutils import Vector
@@ -10,6 +11,7 @@ from mathutils import Vector
 ASSETS = Path(__file__).resolve().parent
 HEIGHT = 1.93
 FILENAME = "caminante-tripo-h25-espalda"
+DRAPE_HEIGHTS = (.50, .38, .27)
 
 
 def smooth(low, high, value):
@@ -35,7 +37,9 @@ def armature():
     add_joint(skeleton, "BodyRoot", (0, 0, 0))
     add_joint(skeleton, "Torso", (0, 0, 0.575), "BodyRoot")
     add_joint(skeleton, "Head", (0, 0, 0.865), "Torso")
-    add_joint(skeleton, "Coat", (0, 0.0, 0.616), "BodyRoot")
+    for face in ("Front", "Back"):
+        for level, height in enumerate(DRAPE_HEIGHTS):
+            add_joint(skeleton, f"Coat{face}{level}", (0, 0, height), "BodyRoot")
     for side, sign in (("L", -1), ("R", 1)):
         add_joint(skeleton, "Thigh" + side, (sign * 0.061, -0.006, 0.540), "BodyRoot")
         add_joint(skeleton, "Shin" + side, (sign * 0.070, 0.010, 0.271), "Thigh" + side)
@@ -64,6 +68,43 @@ def pale_cloth_vertices(obj):
     return result
 
 
+def sculpt_hair(mesh, mask):
+    # Localized strokes pull the crown and rear locks into a swept, tapered silhouette.
+    strokes = (
+        ((-.022, -.041, .978), (.038, .028, .029), (.014, -.006, .010)),
+        ((.031, -.041, .968), (.029, .035, .037), (.008, -.014, .008)),
+        ((-.049, -.036, .946), (.026, .032, .035), (.007, -.011, .003)),
+        ((.049, -.029, .946), (.026, .030, .029), (.003, -.010, .001)),
+        ((-.022, -.051, .930), (.032, .027, .036), (.012, -.009, -.002)),
+        ((.016, -.054, .915), (.036, .020, .035), (.008, -.007, -.005)),
+        ((-.020, -.050, .895), (.035, .027, .023), (.006, .003, .001)),
+    )
+    for vertex in mesh.data.vertices:
+        x, depth, height = vertex.co
+        gate = smooth(.868, .909, height) * (1 - smooth(-.015, .036, depth)) * (1-.78*mask[vertex.index])
+        if gate < .001:
+            continue
+        delta = [0, 0, 0]
+        for center, radius, displacement in strokes:
+            dist = sum(((value-anchor)/spread)**2 for value, anchor, spread in zip(vertex.co, center, radius))
+            strength = exp(-2*dist)*gate
+            for channel in range(3):
+                delta[channel] += displacement[channel]*strength
+        vertex.co += Vector(delta)
+
+
+def drape_groups(depth, height):
+    front = smooth(-.014, .014, depth)
+    top = smooth(DRAPE_HEIGHTS[1], DRAPE_HEIGHTS[0], height)
+    hem = 1-smooth(DRAPE_HEIGHTS[2], DRAPE_HEIGHTS[1], height)
+    levels = (top, max(0, 1-top-hem), hem)
+    return {
+        f"Coat{face}{level}": influence*amount
+        for face, influence in (("Front", front), ("Back", 1-front))
+        for level, amount in enumerate(levels)
+    }
+
+
 def weights(point, ivory):
     x, depth, h = point
     width = abs(x)
@@ -75,13 +116,13 @@ def weights(point, ivory):
 
     head = smooth(0.853, 0.891, h)
     torso = smooth(0.555, 0.635, h)
-    drape = smooth(0.043, 0.086, abs(depth)) * smooth(0.214, 0.328, h)
-    drape *= 1 - smooth(0.591, 0.627, h)
+    drape = smooth(0.039, 0.074, abs(depth)) * smooth(0.209, 0.273, h)
     # The tails extend across the gap between the knees and wrap round the outside.
     skirt_edge = smooth(0.098, 0.147, width) * smooth(0.322, 0.414, h)
-    drape = max(drape, skirt_edge * (1 - smooth(0.559, 0.606, h)))
-    pale_tail = ivory * smooth(0.218, 0.262, h) * (1 - smooth(0.600, 0.628, h))
+    drape = max(drape, skirt_edge)
+    pale_tail = ivory * smooth(0.211, 0.248, h)
     drape = max(drape, pale_tail)
+    drape *= 1 - smooth(0.508, 0.622, h)
     leg = 1 - smooth(0.468, 0.600, h)
     ankle = 1 - smooth(0.056, 0.100, h)
     knee = 1 - smooth(0.235, 0.302, h)
@@ -92,12 +133,13 @@ def weights(point, ivory):
         "Forearm" + side: arm * forearm,
         "Head": fixed * head,
         "Torso": fixed * (1 - head) * torso,
-        "Coat": fixed * (1 - torso) * drape,
         "Thigh" + side: lower * leg * (1 - knee),
         "Shin" + side: lower * leg * knee * (1 - ankle),
         "Foot" + side: lower * leg * knee * ankle,
         "BodyRoot": lower * (1 - leg),
     }
+    for joint, share in drape_groups(depth, h).items():
+        values[joint] = fixed * (1 - torso) * drape * share
     # USD/SceneKit skin weights have four slots. Renormalize after dropping small weights.
     strongest = sorted(values.items(), key=lambda entry: entry[1], reverse=True)[:4]
     total = sum(value for _, value in strongest)
@@ -112,13 +154,41 @@ mesh.data.name = "TripoSurface"
 rig = armature()
 groups = {bone.name: mesh.vertex_groups.new(name=bone.name) for bone in rig.data.bones}
 ivory_weights = pale_cloth_vertices(mesh)
+sculpt_hair(mesh, ivory_weights)
 for vertex in mesh.data.vertices:
-    for joint, value in weights(vertex.co, ivory_weights[vertex.index]):
+    influences = weights(vertex.co, ivory_weights[vertex.index])
+    for joint, value in influences:
         groups[joint].add([vertex.index], value, "REPLACE")
+    front = sum(value for joint, value in influences if joint.startswith("CoatFront"))
+    back = sum(value for joint, value in influences if joint.startswith("CoatBack"))
+    hem = 1-smooth(.24, .54, vertex.co.z)
+    vertex.co.y += (.014+.019*hem)*(front-back)
     vertex.co *= HEIGHT
 mesh.parent = rig
 modifier = mesh.modifiers.new("Running rig", "ARMATURE")
 modifier.object = rig
 
+shader = next(n for n in mesh.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+for channel, value in (("Roughness", .89), ("Metallic", 0), ("Specular IOR Level", .30)):
+    socket = shader.inputs[channel]
+    for link in list(socket.links):
+        shader.id_data.links.remove(link)
+    socket.default_value = value
+for node in shader.id_data.nodes:
+    if node.type == "NORMAL_MAP":
+        node.inputs["Strength"].default_value = .66
+
+bpy.ops.object.select_all(action="DESELECT")
+mesh.select_set(True)
+bpy.context.view_layer.objects.active = mesh
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type == "VIEW_3D":
+            view = area.spaces.active.region_3d
+            view.view_location = (0, 0, .97)
+            view.view_distance = 2.65
+            view.view_rotation = Vector((.54, -2.5, .26)).to_track_quat("Z", "Y")
+bpy.context.preferences.filepaths.save_version = 0
+bpy.ops.wm.save_as_mainfile(filepath=str(ASSETS / "caminante-tripo-pulido.blend"), compress=True)
 bpy.ops.wm.usd_export(filepath=str(ASSETS / (FILENAME + ".usdz")), export_armatures=True,
                      export_animation=False, export_materials=True, export_textures_mode="NEW")
