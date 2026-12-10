@@ -1,0 +1,452 @@
+{
+  "image": "tiles-republica-32.png",
+  "tileSize": 32,
+  "columns": 8,
+  "rows": 5,
+  "coordinates": "top-left",
+  "tiles": {
+    "cesped": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        0,
+        0,
+        32,
+        32
+      ]
+    },
+    "cesped-variante": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        32,
+        0,
+        32,
+        32
+      ]
+    },
+    "pradera": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        64,
+        0,
+        32,
+        32
+      ]
+    },
+    "cesped-sombra": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        96,
+        0,
+        32,
+        32
+      ]
+    },
+    "tierra": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        128,
+        0,
+        32,
+        32
+      ]
+    },
+    "grava": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        160,
+        0,
+        32,
+        32
+      ]
+    },
+    "roca-plana": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        192,
+        0,
+        32,
+        32
+      ]
+    },
+    "borde-cortado": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        224,
+        0,
+        32,
+        32
+      ]
+    },
+    "camino-ew": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "E",
+        "W"
+      ],
+      "rect": [
+        0,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-ns": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "N",
+        "S"
+      ],
+      "rect": [
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-ne": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "N",
+        "E"
+      ],
+      "rect": [
+        64,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-nw": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "N",
+        "W"
+      ],
+      "rect": [
+        96,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-se": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "S",
+        "E"
+      ],
+      "rect": [
+        128,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-sw": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "S",
+        "W"
+      ],
+      "rect": [
+        160,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-new": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "N",
+        "E",
+        "W"
+      ],
+      "rect": [
+        192,
+        32,
+        32,
+        32
+      ]
+    },
+    "camino-nesw": {
+      "layer": "terrain",
+      "walkable": true,
+      "connections": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "rect": [
+        224,
+        32,
+        32,
+        32
+      ]
+    },
+    "agua": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        0,
+        64,
+        32,
+        32
+      ]
+    },
+    "agua-reflejo": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        32,
+        64,
+        32,
+        32
+      ]
+    },
+    "orilla-oeste": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        64,
+        64,
+        32,
+        32
+      ]
+    },
+    "orilla-este": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        96,
+        64,
+        32,
+        32
+      ]
+    },
+    "orilla-norte": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        128,
+        64,
+        32,
+        32
+      ]
+    },
+    "orilla-sur": {
+      "layer": "terrain",
+      "walkable": false,
+      "rect": [
+        160,
+        64,
+        32,
+        32
+      ]
+    },
+    "puente-horizontal": {
+      "layer": "overlay",
+      "walkable": true,
+      "connections": [
+        "E",
+        "W"
+      ],
+      "rect": [
+        192,
+        64,
+        32,
+        32
+      ]
+    },
+    "puente-vertical": {
+      "layer": "overlay",
+      "walkable": true,
+      "connections": [
+        "N",
+        "S"
+      ],
+      "rect": [
+        224,
+        64,
+        32,
+        32
+      ]
+    },
+    "plataforma": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        0,
+        96,
+        32,
+        32
+      ]
+    },
+    "plataforma-junta": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        32,
+        96,
+        32,
+        32
+      ]
+    },
+    "plataforma-franja-ns": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        64,
+        96,
+        32,
+        32
+      ]
+    },
+    "plataforma-franja-ew": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        96,
+        96,
+        32,
+        32
+      ]
+    },
+    "plataforma-registro": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        128,
+        96,
+        32,
+        32
+      ]
+    },
+    "plataforma-luz": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        160,
+        96,
+        32,
+        32
+      ]
+    },
+    "rampa": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        192,
+        96,
+        32,
+        32
+      ]
+    },
+    "panel-oscuro": {
+      "layer": "terrain",
+      "walkable": true,
+      "rect": [
+        224,
+        96,
+        32,
+        32
+      ]
+    },
+    "arbusto": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        0,
+        128,
+        32,
+        32
+      ]
+    },
+    "roca": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        32,
+        128,
+        32,
+        32
+      ]
+    },
+    "caja-servicio": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        64,
+        128,
+        32,
+        32
+      ]
+    },
+    "poste-camino": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        96,
+        128,
+        32,
+        32
+      ]
+    },
+    "banco-plataforma": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        128,
+        128,
+        32,
+        32
+      ]
+    },
+    "baliza-apagada": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        160,
+        128,
+        32,
+        32
+      ]
+    },
+    "baliza-activa": {
+      "layer": "overlay",
+      "walkable": false,
+      "rect": [
+        192,
+        128,
+        32,
+        32
+      ]
+    },
+    "hierba-alta": {
+      "layer": "overlay",
+      "walkable": true,
+      "rect": [
+        224,
+        128,
+        32,
+        32
+      ]
+    }
+  }
+}
